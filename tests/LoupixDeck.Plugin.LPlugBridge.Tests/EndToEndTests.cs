@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using LoupixDeck.Plugin.LPlugBridge.Commands;
 using LoupixDeck.Plugin.LPlugBridge.Hosting;
 using LoupixDeck.Plugin.LPlugBridge.Packages;
 using LoupixDeck.Plugin.LPlugBridge.Protocol;
@@ -16,6 +17,7 @@ public class EndToEndTests
     private const string Greet = "Loupedeck.SamplePlugin.GreetCommand";
     private const string Shortcut = "Loupedeck.SamplePlugin.ShortcutCommand";
     private const string Counter = "Loupedeck.SamplePlugin.CounterAdjustment";
+    private const string Say = "Loupedeck.SamplePlugin.SayCommand";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     [Fact]
@@ -58,6 +60,53 @@ public class EndToEndTests
         Assert.Null(await session.ExecuteAsync(Shortcut));
         await Until(() => input.Combinations.Contains("ctrl+shift+m"), () => string.Join(", ", input.Combinations));
     }
+
+    [Fact]
+    public async Task AnActionEditorActionIsAFormOfTheBridgeCommand()
+    {
+        string root = TestFiles.NewRoot();
+        string pluginFolder = TestFiles.PluginFolderWithHost(root);
+        TestLogger logger = new();
+        await using BridgeService bridge = new(pluginFolder, logger, () => new RecordingInput());
+        Assert.True((await bridge.InstallAsync(TestFiles.SamplePackage(root))).Ok);
+        PluginSession session = Assert.Single(bridge.Sessions);
+        await Until(() => session.State == SessionState.Running, () => logger.Dump() + session.Problem);
+        string plugin = session.Package.Name;
+
+        // Opening the form: the list has the plugin's items and takes the item it selects.
+        ParameterForm form = (await ActionForm.GetAsync(bridge, Request(plugin, Say, []), null))!;
+        Assert.Equal(["mood", "loud", "words"], form.Fields.Select(f => f.Name));
+        FormField mood = form.Fields[0];
+        Assert.Equal(FormFieldKind.Choice, mood.Kind);
+        Assert.Equal(["happy", "angry"], mood.Choices.Select(c => c.Value));
+        Assert.Equal("happy", mood.Value);
+        Assert.Equal(FormFieldKind.Check, form.Fields[1].Kind);
+        Assert.Equal("false", form.Fields[1].Value);
+        Assert.Equal("hello", form.Fields[2].Placeholder);
+
+        // A change the plugin answers: it ticks the checkbox and enables the text field.
+        Dictionary<string, string> values = new() { ["mood"] = "angry" };
+        form = (await ActionForm.GetAsync(bridge, Request(plugin, Say, values), "mood"))!;
+        Assert.Equal("true", form.Fields[1].Value);
+        Assert.True(form.Fields[2].Enabled);
+
+        // A plain action has no form.
+        Assert.Null(await ActionForm.GetAsync(bridge, Request(plugin, Greet, []), null));
+
+        // The bound values reach the plugin with the action.
+        values = new() { ["mood"] = "angry", ["loud"] = "true", ["words"] = "go" };
+        Assert.True(ActionRef.TryRead(["p", Say, ParameterFormValues.Format(values)], out _, out string bound));
+        Assert.StartsWith(Say + "|{", bound);
+        Assert.Null(await session.ExecuteAsync(bound));
+        await Until(() => session.GetText(bound) == "angry! go", () => logger.Dump() + session.GetText(bound));
+    }
+
+    private static ParameterFormRequest Request(string plugin, string action, Dictionary<string, string> values) => new()
+    {
+        Parameters = [plugin, action, ParameterFormValues.Format(values)],
+        ParameterName = "Values",
+        Values = values,
+    };
 
     [Fact]
     public async Task AFrameworkPluginRunsInTheFrameworkHostOnWindows()

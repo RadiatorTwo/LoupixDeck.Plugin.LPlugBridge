@@ -189,22 +189,7 @@ public sealed class PluginLink : IAsyncDisposable
     {
         JsonObject parameters = Named(actionName);
         parameters["values"] = ToJson(values);
-        if (await RequestAsync("GetEditor", parameters) is not JsonObject data)
-            return null;
-
-        Dictionary<string, IReadOnlyList<Choice>> lists = [];
-        if (data["lists"] is JsonObject listObject)
-        {
-            foreach ((string control, JsonNode? list) in listObject)
-                lists[control] = Choices((list as JsonObject)?["items"]);
-        }
-
-        return new EditorState
-        {
-            Values = ReadValues(data["values"]),
-            Lists = lists,
-            Items = Choices(data["items"]),
-        };
+        return await RequestAsync("GetEditor", parameters) is JsonObject data ? ReadEditorState(data) : null;
     }
 
     /// <summary>Tells the plugin the user changed <paramref name="control"/>; the plugin may change other values in turn.</summary>
@@ -214,14 +199,32 @@ public sealed class PluginLink : IAsyncDisposable
         JsonObject parameters = Named(actionName);
         parameters["control"] = control;
         parameters["values"] = ToJson(values);
-        if (await RequestAsync("EditorValueChanged", parameters) is not JsonObject data)
-            return null;
+        return await RequestAsync("EditorValueChanged", parameters) is JsonObject data ? ReadEditorState(data) : null;
+    }
+
+    private static EditorState ReadEditorState(JsonObject data)
+    {
+        Dictionary<string, IReadOnlyList<Choice>> lists = [];
+        if (data["lists"] is JsonObject listObject)
+        {
+            foreach ((string control, JsonNode? list) in listObject)
+                lists[control] = Choices((list as JsonObject)?["items"]);
+        }
+
+        Dictionary<string, bool> enabled = new(StringComparer.OrdinalIgnoreCase);
+        if (data["enabled"] is JsonObject enabledObject)
+        {
+            foreach ((string control, JsonNode? on) in enabledObject)
+                enabled[control] = Bool(on);
+        }
 
         return new EditorState
         {
             Values = ReadValues(data["values"]),
+            Lists = lists,
+            Items = Choices(data["items"]),
             DisplayName = Str(data["displayName"]) ?? "",
-            Enabled = data["enabled"] == null || Bool(data["enabled"]),
+            Enabled = enabled,
         };
     }
 

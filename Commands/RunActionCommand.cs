@@ -7,7 +7,7 @@ namespace LoupixDeck.Plugin.LPlugBridge.Commands;
 /// Runs one press action of an installed Loupedeck plugin. The plugin and action are command
 /// parameters, filled in from the menu the bridge contributes.
 /// </summary>
-internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logger) : IDisplayCommand, IDisplayImageCommand
+internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logger) : IDisplayCommand, IDisplayImageCommand, IParameterFormCommand
 {
     public const string Name = "LPlugBridge.Run";
 
@@ -22,6 +22,7 @@ internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logge
         [
             new CommandParameter("Plugin", typeof(string)),
             new CommandParameter("Action", typeof(string)),
+            ActionForm.Parameter,
         ],
         ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None },
     };
@@ -29,6 +30,11 @@ internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logge
     public ButtonTargets SupportedTargets => ButtonTargets.TouchButton | ButtonTargets.SimpleButton;
 
     public TimeSpan UpdateInterval => TimeSpan.FromSeconds(1);
+
+    public Task<ParameterForm?> GetForm(ParameterFormRequest request) => ActionForm.GetAsync(bridge, request, null);
+
+    public Task<ParameterForm?> FormValueChanged(ParameterFormRequest request, string fieldName) =>
+        ActionForm.GetAsync(bridge, request, fieldName);
 
     public async Task Execute(CommandContext ctx)
     {

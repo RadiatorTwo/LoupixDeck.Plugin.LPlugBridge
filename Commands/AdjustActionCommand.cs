@@ -8,7 +8,7 @@ namespace LoupixDeck.Plugin.LPlugBridge.Commands;
 /// Turns one dial action of an installed Loupedeck plugin. Pressing the dial runs the action's
 /// reset when it has one.
 /// </summary>
-internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger logger) : IAdjustmentCommand, IDisplayCommand, IDisplayImageCommand
+internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger logger) : IAdjustmentCommand, IDisplayCommand, IDisplayImageCommand, IParameterFormCommand
 {
     public const string Name = "LPlugBridge.Adjust";
 
@@ -23,6 +23,7 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
         [
             new CommandParameter("Plugin", typeof(string)),
             new CommandParameter("Action", typeof(string)),
+            ActionForm.Parameter,
         ],
         ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None },
     };
@@ -30,6 +31,11 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
     public ButtonTargets SupportedTargets => ButtonTargets.RotaryEncoder;
 
     public TimeSpan UpdateInterval => TimeSpan.FromSeconds(1);
+
+    public Task<ParameterForm?> GetForm(ParameterFormRequest request) => ActionForm.GetAsync(bridge, request, null);
+
+    public Task<ParameterForm?> FormValueChanged(ParameterFormRequest request, string fieldName) =>
+        ActionForm.GetAsync(bridge, request, fieldName);
 
     public Task Execute(CommandContext ctx) => ApplyReset(ctx);
 
@@ -62,11 +68,13 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
                 return;
 
             PluginSession? session = bridge.Find(plugin);
-            ActionInfo? info = session?.Actions.FirstOrDefault(a => a.Name == action);
+            string listed = ActionRef.BaseName(action);
+            ActionInfo? info = session?.Actions.FirstOrDefault(a => a.Name == listed);
             if (session == null || info is not { HasReset: true })
                 return;
 
-            string reset = info.ResetName.Length > 0 ? info.ResetName : action + "_RESET";
+            // A bound value goes with the reset too: the plugin reads "Name|value_RESET".
+            string reset = listed == action && info.ResetName.Length > 0 ? info.ResetName : action + "_RESET";
             string? error = await session.ExecuteAsync(reset);
             session.Refresh(action);
             if (error != null)

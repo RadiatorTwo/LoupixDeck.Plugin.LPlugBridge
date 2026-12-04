@@ -17,6 +17,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="LoupixDeck.Plugin.LPlugBridge.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="strings.*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

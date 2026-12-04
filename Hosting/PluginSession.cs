@@ -135,6 +135,23 @@ public sealed class PluginSession : IAsyncDisposable
         return error;
     }
 
+    /// <summary>
+    /// The form of an action editor action for <paramref name="values"/>. With
+    /// <paramref name="changedControl"/> set, tells the plugin the user changed that control first.
+    /// Null when the plugin is not connected or does not answer.
+    /// </summary>
+    public Task<EditorState?> GetEditorAsync(string actionName, IReadOnlyDictionary<string, string> values,
+        string? changedControl = null)
+    {
+        PluginLink? link = _link;
+        if (link == null)
+            return Task.FromResult<EditorState?>(null);
+
+        return changedControl == null
+            ? link.GetEditorAsync(actionName, values)
+            : link.EditorValueChangedAsync(actionName, changedControl, values);
+    }
+
     public async Task<string?> AdjustAsync(string actionName, int clicks)
     {
         PluginLink? link = _link;
@@ -434,7 +451,18 @@ public sealed class PluginSession : IAsyncDisposable
             case "ActionImageChanged":
                 string imageAction = Text(parameters, "actionName");
                 if (imageAction.Length > 0)
+                {
                     Refresh(imageAction);
+                    // An action without a parameter in the event changed for every set of values it
+                    // is bound with ("Name|value", "Name|{form}").
+                    if (!imageAction.Contains('|'))
+                    {
+                        string prefix = imageAction + "|";
+                        foreach (string bound in _texts.Keys.Concat(_images.Keys).Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).Distinct().ToList())
+                            Refresh(bound);
+                    }
+                }
+
                 break;
             case "PluginStatusChanged":
                 _status = new PluginStatusInfo

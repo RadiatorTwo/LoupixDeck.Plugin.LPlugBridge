@@ -83,5 +83,7 @@ public sealed class EditorState
     public IReadOnlyList<Choice> Items { get; init; } = [];
 
     public string DisplayName { get; init; } = "";
-    public bool Enabled { get; init; } = true;
+
+    /// <summary>Controls the plugin enabled or disabled, by control name; a control not listed is enabled.</summary>
+    public IReadOnlyDictionary<string, bool> Enabled { get; init; } = new Dictionary<string, bool>();
 }

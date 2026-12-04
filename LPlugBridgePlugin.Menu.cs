@@ -82,10 +82,6 @@ public sealed partial class LPlugBridgePlugin : IMenuContributor
             };
         }
 
-        // An action editor action needs its form filled in; the SDK has no form for that yet.
-        if (action.EditorKind == "editor")
-            return null;
-
         return new MenuNode
         {
             Name = action.DisplayName,

@@ -68,4 +68,36 @@ namespace Loupedeck.SamplePlugin
 
         protected override String GetAdjustmentValue(String actionParameter) => this._value.ToString();
     }
+
+    // An action with a form: a list, a checkbox the list sets, and a text field that is only
+    // enabled while the checkbox is ticked.
+    public class SayCommand : ActionEditorCommand
+    {
+        public SayCommand()
+        {
+            this.DisplayName = "Say";
+            this.GroupName = "Sample";
+            this.ActionEditor.AddControlEx(new ActionEditorListbox("mood", "Mood"));
+            this.ActionEditor.AddControlEx(new ActionEditorCheckbox("loud", "Loud").SetDefaultValue(false));
+            this.ActionEditor.AddControlEx(new ActionEditorTextbox("words", "Words").SetPlaceholder("hello"));
+            this.ActionEditor.ListboxItemsRequested += (sender, e) =>
+            {
+                e.AddItem("happy", "Happy", null);
+                e.AddItem("angry", "Angry", null);
+                e.SetSelectedItemName("happy");
+            };
+            this.ActionEditor.ControlValueChanged += (sender, e) =>
+            {
+                if (e.ControlName == "mood")
+                    e.ActionEditorState.SetValue("loud", e.ActionEditorState.GetControlValue("mood") == "angry" ? "true" : "false");
+                e.ActionEditorState.SetEnabled("words", e.ActionEditorState.GetControlValue("loud") == "true");
+            };
+        }
+
+        protected override String GetCommandDisplayName(ActionEditorActionParameters actionParameters) =>
+            actionParameters.GetString("mood", "?") + (actionParameters.GetBoolean("loud") ? "!" : "")
+            + " " + actionParameters.GetString("words", "");
+
+        protected override Boolean RunCommand(ActionEditorActionParameters actionParameters) => true;
+    }
 }

@@ -20,6 +20,9 @@ internal static class ActionTile
             return text;
 
         ActionInfo? listed = session.Actions.FirstOrDefault(a => a.Name == actionName);
+        // An action editor action is listed once, whatever its form holds.
+        if (listed == null && actionName.Contains("|{", StringComparison.Ordinal))
+            listed = session.Actions.FirstOrDefault(a => a.Name == ActionRef.BaseName(actionName));
         return listed?.DisplayName ?? DisplayNameFromKey(actionName);
     }
 
