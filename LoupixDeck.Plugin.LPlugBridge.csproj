@@ -19,7 +19,7 @@
   <ItemGroup>
     <!-- The SDK is shared from the host at runtime: compile against it but do
          not copy it into the plugin folder. -->
-    <PackageReference Include="LoupixDeck.PluginSdk" Version="1.38.0">
+    <PackageReference Include="LoupixDeck.PluginSdk" Version="1.39.0">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
   </ItemGroup>

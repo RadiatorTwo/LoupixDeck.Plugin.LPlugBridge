@@ -7,8 +7,8 @@ LoupixDeck plugin, scaffolded with `loupix new`.
 - **Assembly / folder name:** `LoupixDeck.Plugin.LPlugBridge` (convention: `LoupixDeck.Plugin.<Name>`)
 - **Namespace:** `LoupixDeck.Plugin.LPlugBridge`
 - **Plugin class:** `LPlugBridgePlugin` derives from `LoupixPlugin`
-- **Manifest:** `plugin.json` (id = `lplugbridge`, sdkVersion = `1.38`, entryAssembly = `LoupixDeck.Plugin.LPlugBridge.dll`)
-- **SDK package:** `LoupixDeck.PluginSdk` 1.38.0 with `<ExcludeAssets>runtime</ExcludeAssets>`. The host provides the SDK DLL; never ship it.
+- **Manifest:** `plugin.json` (id = `lplugbridge`, sdkVersion = `1.39`, entryAssembly = `LoupixDeck.Plugin.LPlugBridge.dll`)
+- **SDK package:** `LoupixDeck.PluginSdk` 1.39.0 with `<ExcludeAssets>runtime</ExcludeAssets>`. The host provides the SDK DLL; never ship it.
 
 ## Build, pack, install
 
