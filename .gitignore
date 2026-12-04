@@ -4,4 +4,3 @@ dist/
 *.user
 .vs/
 .idea/
-host/mono/
