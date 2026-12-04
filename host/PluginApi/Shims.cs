@@ -93,9 +93,9 @@ namespace Loupedeck.LinuxHost
         {
             var target = Opens(startInfo.FileName ?? "", startInfo.Arguments ?? "", startInfo.UseShellExecute);
             if (target == null) return startInfo;
-            Host.Service.Log("opening " + target + " with xdg-open (the plugin ran " +
+            Host.Service.Log("opening " + target + " with " + Helpers.SystemOpener + " (the plugin ran " +
                              (startInfo.FileName + " " + startInfo.Arguments).Trim() + ")");
-            startInfo.FileName = "xdg-open";
+            startInfo.FileName = Helpers.SystemOpener;
             startInfo.Arguments = Quote(target);
             startInfo.UseShellExecute = false;
             return startInfo;

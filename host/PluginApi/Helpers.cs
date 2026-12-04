@@ -112,9 +112,15 @@ namespace Loupedeck
     {
         public static Boolean IsWindows() { return Environment.OSVersion.Platform == PlatformID.Win32NT; }
 
-        public static Boolean IsMacintosh() { return false; }
+        // Mono reports macOS as Unix, so look for the system folder every Mac has.
+        private static readonly Boolean OnMac = !IsWindows() && Directory.Exists("/System/Library/CoreServices");
 
-        public static Boolean IsLinux() { return !IsWindows(); }
+        public static Boolean IsMacintosh() { return OnMac; }
+
+        public static Boolean IsLinux() { return !IsWindows() && !OnMac; }
+
+        // What opens a file or an address on this system.
+        internal static String SystemOpener { get { return OnMac ? "open" : "xdg-open"; } }
 
         // Plugins check this against the version they need; this host means
         // to be current.
@@ -151,11 +157,11 @@ namespace Loupedeck
 
         public static String GetPluginDataDirectory() { return Host.Service.DataDirectory; }
 
-        public static Boolean IsMac() { return false; }
+        public static Boolean IsMac() { return OnMac; }
 
         // Plugins take their non-Windows branch here, which is usually the
         // macOS one: "open -b <bundle>" and the like. Start what can be
-        // started; xdg-open stands in for open.
+        // started; on Linux xdg-open stands in for open.
         public static Boolean StartProcess(String fileName, String arguments, Boolean waitForExit)
         {
             if (!StartProcess(fileName, arguments)) return false;
@@ -166,7 +172,7 @@ namespace Loupedeck
         {
             try
             {
-                if (fileName == "open") fileName = "xdg-open";
+                if (fileName == "open") fileName = SystemOpener;
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fileName, arguments ?? "")
                 {
                     UseShellExecute = false,
