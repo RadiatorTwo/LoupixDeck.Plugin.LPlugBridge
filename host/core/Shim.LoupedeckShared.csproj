@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The LoupedeckShared stand-in (dotnet/shims/LoupedeckShared), for the .NET 10 host when
-       Mono is not here to build and run it. -->
+  <!-- The LoupedeckShared stand-in (dotnet/shims/LoupedeckShared), for both hosts. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>LoupedeckShared</AssemblyName>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

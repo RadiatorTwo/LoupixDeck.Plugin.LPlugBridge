@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The same PluginApi sources as the Mono build (../PluginApi), for
-       plugins built for .NET 8 and 10. Drawing is SkiaSharp here. -->
+  <!-- The PluginApi sources (../PluginApi). The net10.0 build serves plugins built for .NET 8
+       and 10 and draws with SkiaSharp; the net48 build serves .NET Framework plugins and draws
+       with GDI+ (System.Drawing). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>PluginApi</AssemblyName>
     <RootNamespace>Loupedeck</RootNamespace>
     <Nullable>disable</Nullable>
@@ -13,7 +13,14 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../PluginApi/*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.9" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

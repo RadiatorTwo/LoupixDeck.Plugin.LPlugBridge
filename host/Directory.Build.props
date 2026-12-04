@@ -6,5 +6,12 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <!-- Several projects share this directory. Each needs its own assets file. -->
     <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <!-- Every project also builds for .NET Framework 4.8: Windows runs that build natively for
+         older plugins, Mono runs it on Linux and macOS. -->
+    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

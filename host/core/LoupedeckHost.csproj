@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Runs one .NET 8/10 plugin: `dotnet LoupedeckHost.dll Plugin.dll`.
-       RollForward lets it run on whatever newer runtime is installed. -->
+  <!-- Runs one plugin: `LoupedeckHost Plugin.dll`. The net10.0 build runs .NET 8/10 plugins
+       (RollForward lets it use a newer runtime); the net48 build runs .NET Framework plugins,
+       natively on Windows and under Mono elsewhere. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
     <RollForward>Major</RollForward>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

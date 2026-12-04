@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../SamplePlugin/SamplePlugin.cs" />
-    <ProjectReference Include="..\..\host\core\Framework.PluginApi.csproj" Private="false" />
+    <ProjectReference Include="..\..\host\core\PluginApi.csproj" Private="false" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>
