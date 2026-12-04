@@ -17,6 +17,10 @@
     <ProjectReference Include="@(StandIn)" ReferenceOutputAssembly="false" />
     <!-- Shipped beside plugins by the Loupedeck software. -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- OBS Studio's client is built against websocket-sharp (public key token 5660b08a1845a91e),
+         which the Loupedeck software provides. This is sta's MIT build of the same key; the
+         plugin asks for another version, which the host's resolver does not check. -->
+    <PackageReference Include="websocket-sharp" Version="1.0.0" Condition="'$(TargetFramework)' == 'net48'" />
   </ItemGroup>
   <Target Name="ResolveStandIns">
     <!-- Libraries are built without a runtime identifier, so their path is asked for without one. -->

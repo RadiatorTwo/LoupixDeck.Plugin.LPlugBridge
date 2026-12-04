@@ -6,3 +6,6 @@ This host is a separate program. LoupixDeck starts it; it is not compiled into
 the LoupixDeck assembly.
 
 Nothing in this directory is Logitech's.
+
+websocket-sharp.dll, shipped beside the .NET Framework host, is sta's websocket-sharp
+(https://github.com/sta/websocket-sharp) under the MIT license.
