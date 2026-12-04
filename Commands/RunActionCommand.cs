@@ -18,6 +18,7 @@ internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logge
         Group = "Loupedeck plugins",
         Description = "Runs an action of an installed Loupedeck plugin.",
         HiddenFromMenu = true,
+        ParameterTemplate = "({Plugin},{Action},{Values})",
         Parameters =
         [
             new CommandParameter("Plugin", typeof(string)),

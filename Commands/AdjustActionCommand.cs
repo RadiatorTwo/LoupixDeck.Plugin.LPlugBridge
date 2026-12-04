@@ -19,6 +19,7 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
         Group = "Loupedeck plugins",
         Description = "Turns a dial action of an installed Loupedeck plugin.",
         HiddenFromMenu = true,
+        ParameterTemplate = "({Plugin},{Action},{Values})",
         Parameters =
         [
             new CommandParameter("Plugin", typeof(string)),

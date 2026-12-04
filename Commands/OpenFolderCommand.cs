@@ -16,6 +16,7 @@ internal sealed class OpenFolderCommand(BridgeService bridge, FolderRegistry fol
         Group = "Loupedeck plugins",
         Description = "Opens a folder of an installed Loupedeck plugin.",
         HiddenFromMenu = true,
+        ParameterTemplate = "({Plugin},{Action})",
         Parameters =
         [
             new CommandParameter("Plugin", typeof(string)),
