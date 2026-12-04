@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using LoupixDeck.Plugin.LPlugBridge.Hosting;
 using LoupixDeck.Plugin.LPlugBridge.Packages;
 using LoupixDeck.Plugin.LPlugBridge.Protocol;
@@ -39,6 +40,34 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
 
     private static string SectionOf(string packageName) => "Package." + packageName;
 
+    // Members added in SDK 1.39 are only touched in the NoInlining methods below, and those run
+    // only on a 1.39 host: a host before 1.39 lacks them, and the runtime throws
+    // MissingMethodException as soon as it compiles a method that refers to one.
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private PluginSettingDescriptor CardHeading(PluginSession session) => new()
+    {
+        Key = SectionOf(session.Package.Name),
+        Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
+        Kind = PluginSettingKind.Heading,
+        Description = Describe(session),
+        Status = StatusOf(session.State, session.Status),
+    };
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private PluginSettingAction InstallFromFileAction() => new()
+    {
+        Label = "Install .lplug4…",
+        Invoke = InstallAsync,
+        PickFile = new PluginFilePick
+        {
+            Title = "Install a Loupedeck plugin",
+            FilterName = "Loupedeck plugin",
+            Extensions = ["lplug4"],
+        },
+        InvokeWithFile = InstallFromAsync,
+    };
+
     public IReadOnlyList<PluginSettingDescriptor> SettingsSchema
     {
         get
@@ -66,16 +95,18 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
             if (bridge == null)
                 return schema;
 
+            bool modern = ModernHost;
             foreach (PluginSession session in bridge.Sessions)
             {
-                schema.Add(new PluginSettingDescriptor
-                {
-                    Key = SectionOf(session.Package.Name),
-                    Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
-                    Kind = PluginSettingKind.Heading,
-                    Description = Describe(session),
-                    Status = StatusOf(session.State, session.Status),
-                });
+                schema.Add(modern
+                    ? CardHeading(session)
+                    : new PluginSettingDescriptor
+                    {
+                        Key = SectionOf(session.Package.Name),
+                        Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
+                        Kind = PluginSettingKind.Heading,
+                        Description = Describe(session),
+                    });
             }
 
             return schema;
@@ -90,18 +121,7 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
             List<PluginSettingAction> actions =
             [
                 modern
-                    ? new PluginSettingAction
-                    {
-                        Label = "Install .lplug4…",
-                        Invoke = InstallAsync,
-                        PickFile = new PluginFilePick
-                        {
-                            Title = "Install a Loupedeck plugin",
-                            FilterName = "Loupedeck plugin",
-                            Extensions = ["lplug4"],
-                        },
-                        InvokeWithFile = InstallFromAsync,
-                    }
+                    ? InstallFromFileAction()
                     : new PluginSettingAction { Label = Tr("Install"), Invoke = InstallAsync },
             ];
             BridgeService? bridge = _bridge;
@@ -138,7 +158,10 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
         }
     }
 
-    /// <summary>The buttons in a plugin's card. The card names the plugin, so the labels do not.</summary>
+    /// <summary>
+    /// The buttons in a plugin's card. The card names the plugin, so the labels do not. An
+    /// iterator: its body (with the 1.39 members) is compiled only when a 1.39 host enumerates it.
+    /// </summary>
     private IEnumerable<PluginSettingAction> CardActions(PluginSession session)
     {
         string name = session.Package.Name;
