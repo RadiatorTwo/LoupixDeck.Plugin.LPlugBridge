@@ -8,7 +8,14 @@ if ! command -v mcs >/dev/null 2>&1; then
   exit 0
 fi
 mkdir -p "$out"
-newest_source="$(find "$src/PluginApi" "$src/LoupedeckHost" "$src/shims" -name '*.cs' -printf '%T@\n' | sort -n | tail -1)"
+# GNU and BSD (macOS) tools differ in how they print a file's time and a hash.
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
+newest_source=0
+while IFS= read -r -d '' file; do
+  t="$(mtime "$file")"
+  if [[ "$t" -gt "$newest_source" ]]; then newest_source="$t"; fi
+done < <(find "$src/PluginApi" "$src/LoupedeckHost" "$src/shims" -name '*.cs' -print0)
 ensure_shared() {
   local json="" candidate
   for candidate in \
@@ -27,7 +34,7 @@ ensure_shared() {
     local nupkg sha
     nupkg="$(mktemp)"
     curl -fsSL -o "$nupkg" https://api.nuget.org/v3-flatcontainer/websocket-sharp/1.0.0/websocket-sharp.1.0.0.nupkg
-    sha="$(sha256sum "$nupkg" | awk '{print $1}')"
+    sha="$(sha256 "$nupkg" | awk '{print $1}')"
     if [[ "$sha" != "588b0ea71f29c25ec9dcb2628167338c77c1d4a895acee666e61f9d45063a906" ]]; then
       echo "websocket-sharp nupkg hash mismatch" >&2
       rm -f "$nupkg"
@@ -39,9 +46,8 @@ ensure_shared() {
 }
 ensure_shared
 if [[ -f "$out/LoupedeckHost.exe" ]]; then
-  built="$(stat -c %Y "$out/LoupedeckHost.exe")"
-  source_time="${newest_source%%.*}"
-  if [[ "$built" -ge "$source_time" && -f "$out/PluginApi.dll" && -f "$out/WindowsInput.dll" ]]; then
+  built="$(mtime "$out/LoupedeckHost.exe")"
+  if [[ "$built" -ge "$newest_source" && -f "$out/PluginApi.dll" && -f "$out/WindowsInput.dll" ]]; then
     exit 0
   fi
 fi
