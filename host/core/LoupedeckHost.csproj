@@ -25,10 +25,10 @@
       <Output TaskParameter="TargetOutputs" ItemName="_StandInAssembly" />
     </MSBuild>
   </Target>
-  <Target Name="CopyStandIns" AfterTargets="Build" DependsOnTargets="ResolveStandIns">
+  <Target Name="CopyStandIns" AfterTargets="Build" Condition="'$(TargetFramework)' != ''" DependsOnTargets="ResolveStandIns">
     <Copy SourceFiles="@(_StandInAssembly)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
-  <Target Name="PublishStandIns" AfterTargets="Publish" DependsOnTargets="ResolveStandIns">
+  <Target Name="PublishStandIns" AfterTargets="Publish" Condition="'$(TargetFramework)' != ''" DependsOnTargets="ResolveStandIns">
     <Copy SourceFiles="@(_StandInAssembly)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
