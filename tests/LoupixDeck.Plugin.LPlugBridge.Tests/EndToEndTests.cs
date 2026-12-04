@@ -78,6 +78,53 @@ public class EndToEndTests
         Assert.Equal("", File.ReadAllText(Path.Combine(bridge.DataRoot, "processes.txt")).Trim());
     }
 
+    [Fact]
+    public async Task TheHostEndsWhenItsParentIsGone()
+    {
+        string root = TestFiles.NewRoot();
+        string package = Path.Combine(root, "pkg");
+        System.IO.Compression.ZipFile.ExtractToDirectory(TestFiles.SamplePackage(root), package);
+        using Process parent = StartStandInParent();
+        using SessionListener listener = SessionListener.Start();
+
+        ProcessStartInfo info = new("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+        info.ArgumentList.Add(Path.Combine(TestFiles.HostBuild(), "LoupedeckHost.dll"));
+        info.ArgumentList.Add(Path.Combine(package, "bin", "SamplePlugin.dll"));
+        info.Environment["LPS_SERVER_URL"] = listener.Url;
+        info.Environment["LPS_SESSION_TOKEN"] = "token";
+        info.Environment["LPS_PLUGIN_NAME"] = "Sample";
+        info.Environment["LPS_PLUGIN_DATA_DIRECTORY"] = Path.Combine(root, "data");
+        info.Environment["LPS_PARENT_PID"] = parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        using Process host = Process.Start(info)!;
+        try
+        {
+            using System.Net.WebSockets.WebSocket socket = await listener.AcceptAsync(Timeout, CancellationToken.None);
+            await using PluginLink link = await PluginLink.AcceptAsync(socket, "token", "Sample", Timeout, CancellationToken.None);
+            Assert.False(host.HasExited);
+
+            parent.Kill();
+
+            await Until(() => host.HasExited, () => "the host still runs after its parent ended");
+        }
+        finally
+        {
+            if (!host.HasExited)
+                host.Kill(true);
+        }
+    }
+
+    /// <summary>A process that only waits, standing in for LoupixDeck.</summary>
+    private static Process StartStandInParent()
+    {
+        ProcessStartInfo info = OperatingSystem.IsWindows()
+            ? new("ping", "-n 120 127.0.0.1")
+            : new("sleep", "120");
+        info.UseShellExecute = false;
+        info.CreateNoWindow = true;
+        info.RedirectStandardOutput = true;
+        return Process.Start(info)!;
+    }
+
     private static bool Running(int pid)
     {
         try
