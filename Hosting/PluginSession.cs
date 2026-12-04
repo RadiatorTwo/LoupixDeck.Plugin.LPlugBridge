@@ -36,6 +36,7 @@ public sealed class PluginSession : IAsyncDisposable
     private readonly ConcurrentDictionary<string, string> _texts = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte[]?> _images = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _fetching = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte[]?> _packageIcons = new(StringComparer.Ordinal);
     private Task _run = Task.CompletedTask;
     private volatile PluginLink? _link;
     private volatile IReadOnlyList<ActionInfo> _actions = [];
@@ -124,6 +125,10 @@ public sealed class PluginSession : IAsyncDisposable
         Fetch(actionName);
         return null;
     }
+
+    /// <summary>The icon the package ships for an action, or null. Read once, then kept.</summary>
+    public byte[]? GetPackageIcon(string actionName) =>
+        _packageIcons.GetOrAdd(actionName, name => PackageIcon.Read(_directory, name));
 
     /// <summary>Drops the cached text and image of an action and fetches them again.</summary>
     public void Refresh(string actionName)

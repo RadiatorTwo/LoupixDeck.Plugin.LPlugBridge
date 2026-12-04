@@ -4,7 +4,10 @@ using LoupixDeck.PluginSdk;
 
 namespace LoupixDeck.Plugin.LPlugBridge.Commands;
 
-/// <summary>Draws a Loupedeck action on a key: the plugin's own image, or its text when it has none.</summary>
+/// <summary>
+/// Draws a Loupedeck action on a key: the plugin's own image, else the package icon with the
+/// action's text, else the text alone.
+/// </summary>
 internal static class ActionTile
 {
     private static readonly PluginColor Background = PluginColor.FromRgb(24, 24, 24);
@@ -35,6 +38,18 @@ internal static class ActionTile
         }
 
         canvas.Clear(Background);
+        if (session?.GetPackageIcon(actionName) is { } icon)
+        {
+            // The package icon above, the live label below, as Loupedeck draws it.
+            int pad = Math.Max(2, canvas.Width / 16);
+            int label = canvas.Height * 3 / 10;
+            canvas.DrawImage(icon, pad, pad, canvas.Width - (2 * pad), canvas.Height - label - pad);
+            canvas.DrawText(Text(session, actionName), 2, canvas.Height - label, canvas.Width - 4, label - 2,
+                PluginColor.White, 11f, TextHAlign.Center, TextVAlign.Middle);
+            return true;
+        }
+
+
         canvas.DrawText(Text(session, actionName), 4, 4, canvas.Width - 8, canvas.Height - 8,
             PluginColor.White, 13f, bold: false);
         return true;

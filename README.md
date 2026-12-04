@@ -13,7 +13,8 @@ The settings page lists each installed Loupedeck plugin with its state. From the
 restart or remove it, and log in to an account the plugin needs.
 
 Supported features: press actions, dial actions with reset, live button text and images, folders,
-and account logins. Keyboard shortcuts, text and scrolling that a plugin sends go through
+and account logins. An action the plugin draws no image for shows the icon its package ships
+(`actionicons`, `actionsymbols`) above its text; SVG icons need LoupixDeck with SDK 1.39. Keyboard shortcuts, text and scrolling that a plugin sends go through
 LoupixDeck's own input (SDK 1.39).
 
 ## What runs where

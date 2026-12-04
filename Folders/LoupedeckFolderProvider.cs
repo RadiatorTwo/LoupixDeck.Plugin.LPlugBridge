@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using LoupixDeck.Plugin.LPlugBridge.Commands;
 using LoupixDeck.Plugin.LPlugBridge.Hosting;
 using LoupixDeck.Plugin.LPlugBridge.Protocol;
@@ -92,14 +93,19 @@ internal sealed class LoupedeckFolderProvider : FolderProviderBase
                 continue;
 
             string action = name;
-            entries.Add(new FolderEntry
-            {
-                SlotIndex = slot,
-                Text = _session.GetImage(action) == null ? ActionTile.Text(_session, action) : "",
-                Image = _session.GetImage(action),
-                TextSize = 13,
-                OnPress = () => RunAsync(action),
-            });
+            byte[]? image = _session.GetImage(action);
+            // A package icon is drawn with its label by the tile; a host before 1.28 has no Render.
+            bool tile = image == null && HostRendersEntries && _session.GetPackageIcon(action) != null;
+            entries.Add(tile
+                ? TileEntry(slot, action)
+                : new FolderEntry
+                {
+                    SlotIndex = slot,
+                    Text = image == null ? ActionTile.Text(_session, action) : "",
+                    Image = image,
+                    TextSize = 13,
+                    OnPress = () => RunAsync(action),
+                });
         }
 
         if (paged)
@@ -110,6 +116,17 @@ internal sealed class LoupedeckFolderProvider : FolderProviderBase
 
         return entries;
     }
+
+    private static bool HostRendersEntries => SdkInfo.Version >= new Version(1, 28);
+
+    /// <summary>An entry the tile draws itself. Kept apart: <see cref="FolderEntry.Render"/> needs SDK 1.28.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private FolderEntry TileEntry(int slot, string action) => new()
+    {
+        SlotIndex = slot,
+        Render = canvas => ActionTile.Draw(_session, action, canvas),
+        OnPress = () => RunAsync(action),
+    };
 
     public override IReadOnlyDictionary<int, RotaryOverride> RotaryOverrides
     {
