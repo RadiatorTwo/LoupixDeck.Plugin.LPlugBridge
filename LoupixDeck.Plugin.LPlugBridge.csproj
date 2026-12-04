@@ -30,4 +30,48 @@
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
 
+  <!--
+    A Release build carries the plugin hosts (host/, GPL-3, separate programs) in host/ of its
+    output, for the runtime it is built for (-r), or for this machine when none is given:
+      host/net    the .NET 10 host, self-contained: LoupixDeck users need no .NET installed.
+      host/net48  Windows: the .NET Framework 4.8 host. The plugins' own Windows libraries
+                  run there, so the stand-ins are left out.
+      host/mono   Linux and macOS: the same net48 build, for Mono, with the stand-ins.
+    Set BundleHost=false to skip it.
+  -->
+  <PropertyGroup>
+    <HostRuntime>$(RuntimeIdentifier)</HostRuntime>
+    <HostRuntime Condition="'$(HostRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</HostRuntime>
+    <HostFrameworkFolder Condition="$(HostRuntime.StartsWith('win'))">net48</HostFrameworkFolder>
+    <HostFrameworkFolder Condition="'$(HostFrameworkFolder)' == ''">mono</HostFrameworkFolder>
+    <HostProject>$(MSBuildThisFileDirectory)host/core/LoupedeckHost.csproj</HostProject>
+  </PropertyGroup>
+
+  <Target Name="BundleHost" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(BundleHost)' != 'false'">
+    <PropertyGroup>
+      <HostOutput>$([System.IO.Path]::GetFullPath('$(OutDir)host'))</HostOutput>
+      <!-- The plugin's own output must not leak into the host builds. RemoveProperties applies
+           after Properties, so a property set below never appears in these lists. -->
+      <_HostRemovedProperties>OutputPath;OutDir;_CommandLineDefinedOutputPath;DebugSymbols</_HostRemovedProperties>
+    </PropertyGroup>
+    <!-- Never touch the host sources: only a host folder inside the build output is cleared. -->
+    <Error Condition="'$(OutDir)' == '' or $(HostOutput.StartsWith($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)host'))))"
+           Text="The host bundle must go to the build output, not to $(HostOutput)." />
+    <RemoveDir Directories="$(HostOutput)" />
+    <MSBuild Projects="$(HostProject)" Targets="Restore" RemoveProperties="$(_HostRemovedProperties)"
+             Properties="Configuration=Release;RuntimeIdentifier=$(HostRuntime);SelfContained=true;_HostRestore=$(HostRuntime)" />
+    <MSBuild Projects="$(HostProject)" Targets="Publish" RemoveProperties="$(_HostRemovedProperties)"
+             Properties="Configuration=Release;TargetFramework=net10.0;RuntimeIdentifier=$(HostRuntime);SelfContained=true;DebugType=none;PublishDir=$(HostOutput)/net/" />
+    <!-- Restored again without the runtime: the .NET Framework build uses its own (win-x86). -->
+    <MSBuild Projects="$(HostProject)" Targets="Restore" RemoveProperties="$(_HostRemovedProperties);RuntimeIdentifier;SelfContained"
+             Properties="Configuration=Release;_HostRestore=framework" />
+    <MSBuild Projects="$(HostProject)" Targets="Build" RemoveProperties="OutputPath;_CommandLineDefinedOutputPath;RuntimeIdentifier;SelfContained;DebugSymbols"
+             Properties="Configuration=Release;TargetFramework=net48;DebugType=none;OutDir=$(HostOutput)/$(HostFrameworkFolder)/" />
+    <ItemGroup>
+      <_WindowsStandIn Include="$(HostOutput)/net48/WindowsInput.dll;$(HostOutput)/net48/AudioSwitcher.*.dll" />
+    </ItemGroup>
+    <Delete Files="@(_WindowsStandIn)" Condition="'$(HostFrameworkFolder)' == 'net48'" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)host/LICENSE;$(MSBuildThisFileDirectory)host/NOTICE" DestinationFolder="$(HostOutput)" />
+  </Target>
+
 </Project>

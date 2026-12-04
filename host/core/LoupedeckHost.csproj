@@ -12,14 +12,23 @@
   <ItemGroup>
     <Compile Include="../LoupedeckHost/*.cs" />
     <ProjectReference Include="PluginApi.csproj" />
-    <ProjectReference Include="Shim.WindowsInput.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="Shim.AudioSwitcher.AudioApi.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="Shim.AudioSwitcher.AudioApi.CoreAudio.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="Shim.LoupedeckShared.csproj" ReferenceOutputAssembly="false" />
-    <!-- Shipped beside plugins by the Loupedeck software; see SHARED in build.py. -->
+    <!-- The stand-ins and LoupedeckShared sit beside the host without the host referencing them. -->
+    <StandIn Include="Shim.WindowsInput.csproj;Shim.AudioSwitcher.AudioApi.csproj;Shim.AudioSwitcher.AudioApi.CoreAudio.csproj;Shim.LoupedeckShared.csproj" />
+    <ProjectReference Include="@(StandIn)" ReferenceOutputAssembly="false" />
+    <!-- Shipped beside plugins by the Loupedeck software. -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
-  <Target Name="BuildMonoHost" AfterTargets="Build">
-    <Exec Command="bash &quot;$(MSBuildThisFileDirectory)../build-mono.sh&quot; &quot;$(MSBuildThisFileDirectory)../mono&quot;" />
+  <Target Name="ResolveStandIns">
+    <!-- Libraries are built without a runtime identifier, so their path is asked for without one. -->
+    <MSBuild Projects="@(StandIn)" Targets="GetTargetPath" Properties="TargetFramework=$(TargetFramework)"
+             RemoveProperties="RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="_StandInAssembly" />
+    </MSBuild>
+  </Target>
+  <Target Name="CopyStandIns" AfterTargets="Build" DependsOnTargets="ResolveStandIns">
+    <Copy SourceFiles="@(_StandInAssembly)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishStandIns" AfterTargets="Publish" DependsOnTargets="ResolveStandIns">
+    <Copy SourceFiles="@(_StandInAssembly)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
