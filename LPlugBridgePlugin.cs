@@ -60,7 +60,9 @@ public sealed partial class LPlugBridgePlugin : LoupixPlugin
         bridge.ActionChanged -= OnActionChanged;
         try
         {
-            bridge.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(10));
+            // The host calls this on the UI thread. Stopping on the thread pool keeps the awaits
+            // inside from queueing onto the thread this call blocks.
+            Task.Run(() => bridge.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(10));
         }
         catch (AggregateException ex)
         {
