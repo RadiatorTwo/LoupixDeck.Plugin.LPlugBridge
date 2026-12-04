@@ -57,10 +57,13 @@ internal static class TestFiles
     /// Packs the sample Loupedeck plugin (tests/SamplePlugin) into a .lplug4 the way the Loupedeck
     /// tools lay one out: metadata/ and the binaries under bin/.
     /// </summary>
-    public static string SamplePackage(string root)
+    /// <param name="framework">The .NET Framework 4.8 build instead of the .NET 10 one.</param>
+    public static string SamplePackage(string root, bool framework = false)
     {
         string project = Path.Combine(RepositoryRoot(), "tests", "SamplePlugin");
-        string dll = Path.Combine(project, "bin", Configuration, "SamplePlugin.dll");
+        string dll = framework
+            ? Path.Combine(project + ".Framework", "bin", Configuration, "SamplePlugin.dll")
+            : Path.Combine(project, "bin", Configuration, "SamplePlugin.dll");
         Assert.True(File.Exists(dll), "the sample plugin was not built: " + dll);
 
         string package = Path.Combine(root, "Sample_1.0.lplug4");
@@ -71,20 +74,28 @@ internal static class TestFiles
         return package;
     }
 
-    /// <summary>A copy of the host where the bridge expects it: &lt;plugin folder&gt;/host/net.</summary>
+    /// <summary>
+    /// Copies of the hosts where the bridge expects them: &lt;plugin folder&gt;/host/net, and
+    /// host/net48 for .NET Framework plugins on Windows.
+    /// </summary>
     public static string PluginFolderWithHost(string root)
     {
         string plugin = Path.Combine(root, "plugins", "lplugbridge");
-        string net = Path.Combine(plugin, "host", "net");
-        Directory.CreateDirectory(net);
-        string source = HostBuild();
+        string hostBin = Path.Combine(RepositoryRoot(), "host", "core", "bin", Configuration);
+        Copy(HostBuild(), Path.Combine(plugin, "host", "net"));
+        if (OperatingSystem.IsWindows())
+            Copy(Path.Combine(hostBin, "net48"), Path.Combine(plugin, "host", "net48"));
+        return plugin;
+    }
+
+    private static void Copy(string source, string destination)
+    {
+        Assert.True(Directory.Exists(source), "not built: " + source);
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
-            string target = Path.Combine(net, Path.GetRelativePath(source, file));
+            string target = Path.Combine(destination, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(file, target);
         }
-
-        return plugin;
     }
 }

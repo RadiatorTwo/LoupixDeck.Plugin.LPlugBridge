@@ -12,6 +12,8 @@
     <!-- Built so the end-to-end tests can run a real plugin in the real host. -->
     <ProjectReference Include="..\..\host\core\LoupedeckHost.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\SamplePlugin\SamplePlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\host\core\Framework.LoupedeckHost.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\SamplePlugin.Framework\SamplePlugin.Framework.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

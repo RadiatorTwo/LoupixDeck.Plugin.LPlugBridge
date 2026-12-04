@@ -60,6 +60,31 @@ public class EndToEndTests
     }
 
     [Fact]
+    public async Task AFrameworkPluginRunsInTheFrameworkHostOnWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        string root = TestFiles.NewRoot();
+        string pluginFolder = TestFiles.PluginFolderWithHost(root);
+        TestLogger logger = new();
+        await using BridgeService bridge = new(pluginFolder, logger, () => null);
+
+        InstallResult result = await bridge.InstallAsync(TestFiles.SamplePackage(root, framework: true));
+
+        Assert.True(result.Ok, result.Error);
+        PluginSession session = Assert.Single(bridge.Sessions);
+        await Until(() => session.State == SessionState.Running, () => logger.Dump() + session.Problem);
+        int pid = int.Parse(File.ReadAllText(Path.Combine(bridge.DataRoot, "processes.txt")).Split(' ')[0],
+            System.Globalization.CultureInfo.InvariantCulture);
+        using (Process host = Process.GetProcessById(pid))
+            Assert.Equal(Path.Combine(pluginFolder, "host", "net48", "LoupedeckHost.exe"), host.MainModule!.FileName);
+        Assert.Null(await session.ExecuteAsync(Greet));
+        await Until(() => session.GetText(Greet) == "Greet 1", logger.Dump);
+        await Until(() => session.GetImage(Greet) is { Length: > 8 }, logger.Dump);
+    }
+
+    [Fact]
     public async Task StoppingTheBridgeEndsThePluginProcess()
     {
         string root = TestFiles.NewRoot();
