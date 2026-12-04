@@ -268,10 +268,44 @@ namespace Loupedeck.Host
                         Console.WriteLine("{0}  {1}", a.IsAdjustment ? "adjustment" : "command   ", n);
                 return 0;
             }
+            WatchParent();
             _conn = new Connection(url);
             _conn.Run(Handle);
             Unload();
             return 0;
+        }
+
+        // The app that started this host passes its process id. When the app
+        // goes away without stopping the plugin (a crash, a kill), the host
+        // ends too instead of running on unseen.
+        static void WatchParent()
+        {
+            Int32 pid;
+            if (!Int32.TryParse(Environment.GetEnvironmentVariable("LPS_PARENT_PID"), out pid) || pid <= 0)
+                return;
+            var thread = new Thread(() =>
+            {
+                while (true)
+                {
+                    Thread.Sleep(2000);
+                    if (ParentAlive(pid)) continue;
+                    Log("the app (process " + pid + ") is gone; stopping");
+                    try { Unload(); } catch (Exception) { }
+                    Environment.Exit(0);
+                }
+            }) { IsBackground = true, Name = "parent watch" };
+            thread.Start();
+        }
+
+        static Boolean ParentAlive(Int32 pid)
+        {
+            try
+            {
+                using (var process = System.Diagnostics.Process.GetProcessById(pid))
+                    return !process.HasExited;
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
         }
 
         private static IEnumerable<Type> SafeTypes(Assembly a)
