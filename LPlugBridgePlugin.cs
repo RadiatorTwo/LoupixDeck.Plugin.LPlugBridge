@@ -81,6 +81,15 @@ public sealed partial class LPlugBridgePlugin : LoupixPlugin
             // Hosts before SDK 1.36 build the menu only when it opens.
         }
 
+        try
+        {
+            _host?.RequestSettingsRefresh();
+        }
+        catch (MissingMethodException)
+        {
+            // Hosts before SDK 1.39 rebuild the settings page only after a button.
+        }
+
         RefreshRequirements();
         QueueButtonRefresh();
     }

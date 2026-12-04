@@ -31,5 +31,10 @@
   "Removed {0}.": "{0} entfernt.",
   "{0} could not be removed completely.": "{0} konnte nicht vollständig entfernt werden.",
   "{0} is not running.": "{0} läuft nicht.",
-  "Done. Finish the sign-in in the browser if one opened.": "Erledigt. Die Anmeldung im Browser abschließen, falls einer geöffnet wurde."
+  "Done. Finish the sign-in in the browser if one opened.": "Erledigt. Die Anmeldung im Browser abschließen, falls einer geöffnet wurde.",
+  "Install .lplug4…": "Installieren (.lplug4) …",
+  "Loupedeck plugin": "Loupedeck-Plugin",
+  "Restart": "Neu starten",
+  "Remove": "Entfernen",
+  "Remove {0} and its settings?": "{0} und seine Einstellungen entfernen?"
 }
