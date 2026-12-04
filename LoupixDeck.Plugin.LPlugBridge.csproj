@@ -11,6 +11,9 @@
          so the host's AssemblyDependencyResolver can locate them. -->
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!-- host/ is a separate GPL-3 program and tests/ its own project: keep both out of the plugin. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);host/**;tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
