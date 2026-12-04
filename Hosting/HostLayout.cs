@@ -78,7 +78,7 @@ public sealed class HostLayout(string root)
 
         // A self-contained build brings its own launcher; a framework-dependent one needs dotnet.
         string appHost = Path.Combine(NetDirectory, OperatingSystem.IsWindows() ? "LoupedeckHost.exe" : "LoupedeckHost");
-        if (File.Exists(appHost))
+        if (File.Exists(appHost) && Runnable(appHost))
             return new LaunchCommand { FileName = appHost, Arguments = [entryFile] };
 
         string? dotnet = Executables.Find("dotnet");
@@ -90,6 +90,29 @@ public sealed class HostLayout(string root)
             FileName = dotnet,
             Arguments = [Path.Combine(NetDirectory, "LoupedeckHost.dll"), entryFile],
         };
+    }
+
+    /// <summary>
+    /// True when the launcher can be started. A zip unpacked without its permissions leaves it
+    /// without the execute bit on Linux and macOS: it is set again here, or dotnet runs the host.
+    /// </summary>
+    private static bool Runnable(string path)
+    {
+        if (OperatingSystem.IsWindows())
+            return true;
+
+        try
+        {
+            UnixFileMode mode = File.GetUnixFileMode(path);
+            const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            if ((mode & UnixFileMode.UserExecute) == 0)
+                File.SetUnixFileMode(path, mode | execute);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>True when the assembly was built for .NET Framework (its target framework attribute says so).</summary>
