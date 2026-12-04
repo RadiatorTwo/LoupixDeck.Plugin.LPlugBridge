@@ -5,8 +5,8 @@
   "sdkVersion": "1.39",
   "entryAssembly": "LoupixDeck.Plugin.LPlugBridge.dll",
   "platform": "All",
-  "author": "",
-  "description": "",
-  "projectUrl": "",
+  "author": "RadiatorTwo",
+  "description": "Runs plugins made for the Loupedeck software (.lplug4) on LoupixDeck.",
+  "projectUrl": "https://github.com/RadiatorTwo/LoupixDeck.Plugin.LPlugBridge",
   "iconFile": ""
 }

@@ -1,0 +1,62 @@
+using LoupixDeck.Plugin.LPlugBridge.Hosting;
+using LoupixDeck.PluginSdk;
+
+namespace LoupixDeck.Plugin.LPlugBridge.Commands;
+
+/// <summary>
+/// Runs one press action of an installed Loupedeck plugin. The plugin and action are command
+/// parameters, filled in from the menu the bridge contributes.
+/// </summary>
+internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logger) : IDisplayCommand, IDisplayImageCommand
+{
+    public const string Name = "LPlugBridge.Run";
+
+    public CommandDescriptor Descriptor { get; } = new()
+    {
+        CommandName = Name,
+        DisplayName = "Loupedeck action",
+        Group = "Loupedeck plugins",
+        Description = "Runs an action of an installed Loupedeck plugin.",
+        HiddenFromMenu = true,
+        Parameters =
+        [
+            new CommandParameter("Plugin", typeof(string)),
+            new CommandParameter("Action", typeof(string)),
+        ],
+        ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None },
+    };
+
+    public ButtonTargets SupportedTargets => ButtonTargets.TouchButton | ButtonTargets.SimpleButton;
+
+    public TimeSpan UpdateInterval => TimeSpan.FromSeconds(1);
+
+    public async Task Execute(CommandContext ctx)
+    {
+        try
+        {
+            if (!ActionRef.TryRead(ctx, out string plugin, out string action))
+                return;
+
+            PluginSession? session = bridge.Find(plugin);
+            if (session == null)
+            {
+                logger.Warn($"{plugin} is not installed");
+                return;
+            }
+
+            string? error = await session.ExecuteAsync(action);
+            if (error != null)
+                logger.Warn($"{plugin}: {action}: {error}");
+        }
+        catch (Exception ex)
+        {
+            logger.Error("running a Loupedeck action failed", ex);
+        }
+    }
+
+    public string GetText(CommandContext ctx) =>
+        ActionRef.TryRead(ctx, out string plugin, out string action) ? ActionTile.Text(bridge.Find(plugin), action) : "";
+
+    public bool RenderImage(CommandContext ctx, IRenderCanvas canvas) =>
+        ActionRef.TryRead(ctx, out string plugin, out string action) && ActionTile.Draw(bridge.Find(plugin), action, canvas);
+}

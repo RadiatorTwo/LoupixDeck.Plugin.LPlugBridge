@@ -40,6 +40,8 @@ public sealed class PluginSession : IAsyncDisposable
     private volatile PluginLink? _link;
     private volatile IReadOnlyList<ActionInfo> _actions = [];
     private volatile PluginStatusInfo? _status;
+    private volatile IReadOnlyDictionary<string, IReadOnlyList<Choice>> _profileItems =
+        new Dictionary<string, IReadOnlyList<Choice>>();
 
     public PluginSession(PackageInfo package, string directory, HostLayout host, ProcessTracker tracker,
         IPluginLogger logger, Func<IPluginInput?> input)
@@ -60,6 +62,9 @@ public sealed class PluginSession : IAsyncDisposable
     public string Problem { get; private set; } = "";
 
     public IReadOnlyList<ActionInfo> Actions => _actions;
+
+    /// <summary>The values each profile action offers (for example the cities of a weather plugin), by action name.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Choice>> ProfileItems => _profileItems;
 
     /// <summary>The plugin's own report about itself, or null when it never sent one.</summary>
     public PluginStatusInfo? Status => _status;
@@ -319,7 +324,17 @@ public sealed class PluginSession : IAsyncDisposable
     {
         try
         {
-            _actions = await link.GetActionListAsync();
+            IReadOnlyList<ActionInfo> actions = await link.GetActionListAsync();
+            Dictionary<string, IReadOnlyList<Choice>> items = new(StringComparer.Ordinal);
+            foreach (ActionInfo action in actions.Where(a => a.EditorKind == "profile"))
+            {
+                EditorState? state = await link.GetEditorAsync(action.Name, new Dictionary<string, string>());
+                if (state != null)
+                    items[action.Name] = state.Items;
+            }
+
+            _actions = actions;
+            _profileItems = items;
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException
                                        or System.Net.WebSockets.WebSocketException)
