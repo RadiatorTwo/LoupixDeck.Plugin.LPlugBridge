@@ -734,7 +734,7 @@ namespace Loupedeck.Host
                 }
                 catch (Exception ex)
                 {
-                    Log(actionName + " image failed: " + Inner(ex).Message);
+                    Log(actionName + " image failed: " + Inner(ex).ToString());
                     return null;
                 }
             }
@@ -762,7 +762,7 @@ namespace Loupedeck.Host
             }
             catch (Exception ex)
             {
-                Log(action.Name + " image failed: " + Inner(ex).Message);
+                Log(action.Name + " image failed: " + Inner(ex).ToString());
                 return null;
             }
         }
