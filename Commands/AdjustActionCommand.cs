@@ -44,10 +44,9 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
     {
         try
         {
-            if (ticks == 0 || !ActionRef.TryRead(ctx, out string plugin, out string action))
+            if (ticks == 0 || !ActionRef.TryRead(ctx, bridge, out string plugin, out string action, out PluginSession? session))
                 return;
 
-            PluginSession? session = bridge.Find(plugin);
             if (session == null)
                 return;
 
@@ -65,10 +64,9 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
     {
         try
         {
-            if (!ActionRef.TryRead(ctx, out string plugin, out string action))
+            if (!ActionRef.TryRead(ctx, bridge, out string plugin, out string action, out PluginSession? session))
                 return;
 
-            PluginSession? session = bridge.Find(plugin);
             string listed = ActionRef.BaseName(action);
             ActionInfo? info = session?.Actions.FirstOrDefault(a => a.Name == listed);
             if (session == null || info is not { HasReset: true })
@@ -90,17 +88,17 @@ internal sealed class AdjustActionCommand(BridgeService bridge, IPluginLogger lo
     /// <summary>The plugin reports a dial's text as "name\nvalue"; the value is the part after the line break.</summary>
     public string? GetValueText(CommandContext ctx)
     {
-        if (!ActionRef.TryRead(ctx, out string plugin, out string action))
+        if (!ActionRef.TryRead(ctx, bridge, out _, out string action, out PluginSession? session))
             return null;
 
-        string text = ActionTile.Text(bridge.Find(plugin), action);
+        string text = ActionTile.Text(session, action);
         int lineBreak = text.IndexOf('\n');
         return lineBreak >= 0 ? text[(lineBreak + 1)..] : null;
     }
 
     public string GetText(CommandContext ctx) =>
-        ActionRef.TryRead(ctx, out string plugin, out string action) ? ActionTile.Text(bridge.Find(plugin), action) : "";
+        ActionRef.TryRead(ctx, bridge, out _, out string action, out PluginSession? session) ? ActionTile.Text(session, action) : "";
 
     public bool RenderImage(CommandContext ctx, IRenderCanvas canvas) =>
-        ActionRef.TryRead(ctx, out string plugin, out string action) && ActionTile.Draw(bridge.Find(plugin), action, canvas);
+        ActionRef.TryRead(ctx, bridge, out _, out string action, out PluginSession? session) && ActionTile.Draw(session, action, canvas);
 }

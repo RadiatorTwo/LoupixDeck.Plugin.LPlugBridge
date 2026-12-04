@@ -70,6 +70,15 @@ public sealed class PluginSession : IAsyncDisposable
     /// <summary>The values each profile action offers (for example the cities of a weather plugin), by action name.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<Choice>> ProfileItems => _profileItems;
 
+    /// <summary>
+    /// The values each action editor action starts with, as the plugin fills in its form
+    /// unopened: list selections and control defaults. Used while a binding has no values yet.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> EditorDefaults => _editorDefaults;
+
+    private volatile IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _editorDefaults =
+        new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
     /// <summary>The plugin's preferences (accounts), as last read.</summary>
     public IReadOnlyList<PreferenceInfo> Preferences => _preferences;
 
@@ -357,8 +366,17 @@ public sealed class PluginSession : IAsyncDisposable
                     items[action.Name] = state.Items;
             }
 
+            Dictionary<string, IReadOnlyDictionary<string, string>> defaults = new(StringComparer.Ordinal);
+            foreach (ActionInfo action in actions.Where(a => a.EditorKind == "editor"))
+            {
+                EditorState? state = await link.GetEditorAsync(action.Name, new Dictionary<string, string>());
+                if (state != null)
+                    defaults[action.Name] = EditorValues.Defaults(action, state);
+            }
+
             _actions = actions;
             _profileItems = items;
+            _editorDefaults = defaults;
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException
                                        or System.Net.WebSockets.WebSocketException)

@@ -41,10 +41,9 @@ internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logge
     {
         try
         {
-            if (!ActionRef.TryRead(ctx, out string plugin, out string action))
+            if (!ActionRef.TryRead(ctx, bridge, out string plugin, out string action, out PluginSession? session))
                 return;
 
-            PluginSession? session = bridge.Find(plugin);
             if (session == null)
             {
                 logger.Warn($"{plugin} is not installed");
@@ -62,8 +61,8 @@ internal sealed class RunActionCommand(BridgeService bridge, IPluginLogger logge
     }
 
     public string GetText(CommandContext ctx) =>
-        ActionRef.TryRead(ctx, out string plugin, out string action) ? ActionTile.Text(bridge.Find(plugin), action) : "";
+        ActionRef.TryRead(ctx, bridge, out _, out string action, out PluginSession? session) ? ActionTile.Text(session, action) : "";
 
     public bool RenderImage(CommandContext ctx, IRenderCanvas canvas) =>
-        ActionRef.TryRead(ctx, out string plugin, out string action) && ActionTile.Draw(bridge.Find(plugin), action, canvas);
+        ActionRef.TryRead(ctx, bridge, out _, out string action, out PluginSession? session) && ActionTile.Draw(session, action, canvas);
 }

@@ -93,6 +93,10 @@ public class EndToEndTests
         // A plain action has no form.
         Assert.Null(await ActionForm.GetAsync(bridge, Request(plugin, Greet, []), null));
 
+        // A binding whose form was never opened runs with the values the form starts with.
+        Assert.Equal("happy", session.EditorDefaults[Say]["mood"]);
+        Assert.Equal("false", session.EditorDefaults[Say]["loud"]);
+
         // The bound values reach the plugin with the action.
         values = new() { ["mood"] = "angry", ["loud"] = "true", ["words"] = "go" };
         Assert.True(ActionRef.TryRead(["p", Say, ParameterFormValues.Format(values)], out _, out string bound));
