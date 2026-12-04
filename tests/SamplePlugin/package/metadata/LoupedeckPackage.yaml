@@ -1,0 +1,8 @@
+type: plugin4
+name: Sample
+displayName: Sample
+version: 1.0
+author: LPlugBridge tests
+pluginFileName: SamplePlugin.dll
+pluginFolderWin: bin
+pluginFolderMac: bin

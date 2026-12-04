@@ -1,3 +1,6 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/LoupixDeck.Plugin.LPlugBridge.Tests/LoupixDeck.Plugin.LPlugBridge.Tests.csproj" />
+  </Folder>
   <Project Path="LoupixDeck.Plugin.LPlugBridge.csproj" />
 </Solution>
