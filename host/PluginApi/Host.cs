@@ -794,21 +794,7 @@ namespace Loupedeck.Host
             {
                 var state = new ActionEditorState(Strings(p.ContainsKey("values") ? p["values"] : null));
                 try { ea.ActionEditor.Start(state); } catch (Exception ex) { Log("editor start: " + Inner(ex).Message); }
-                var lists = new Dictionary<String, Object>();
-                foreach (var c in ea.ActionEditor.Controls.Where(c => c.Kind == "list"))
-                {
-                    try
-                    {
-                        var e = ea.ActionEditor.RequestItems(state, c.Name);
-                        lists[c.Name] = new Dictionary<String, Object> {
-                            { "items", e.Items.Select(i => (Object)new Dictionary<String, Object> {
-                                { "value", i.Name }, { "label", i.DisplayName ?? i.Name } }).ToList() },
-                            { "selected", e.SelectedItemName ?? "" } };
-                    }
-                    catch (Exception ex) { Log("listbox " + c.Name + ": " + Inner(ex).Message); }
-                }
-                result["lists"] = lists;
-                result["values"] = state.Values;
+                foreach (var kv in FormState(ea, state)) result[kv.Key] = kv.Value;
                 return result;
             }
             var dyn = action as PluginDynamicAction;
@@ -847,8 +833,32 @@ namespace Loupedeck.Host
             var state = new ActionEditorState(Strings(p.ContainsKey("values") ? p["values"] : null));
             try { ea.ActionEditor.ValueChanged(state, p.ContainsKey("control") ? p["control"] as String : null); }
             catch (Exception ex) { Log("editor value changed: " + Inner(ex).Message); }
+            return FormState(ea, state);
+        }
+
+        // The form as the plugin left it: the items of every list for the
+        // values entered so far, the values, which controls are enabled, and
+        // the display name. A list without a value takes the item the plugin
+        // selected.
+        private static Dictionary<String, Object> FormState(ActionEditorAction ea, ActionEditorState state)
+        {
+            var lists = new Dictionary<String, Object>();
+            foreach (var c in ea.ActionEditor.Controls.Where(c => c.Kind == "list"))
+            {
+                try
+                {
+                    var e = ea.ActionEditor.RequestItems(state, c.Name);
+                    lists[c.Name] = new Dictionary<String, Object> {
+                        { "items", e.Items.Select(i => (Object)new Dictionary<String, Object> {
+                            { "value", i.Name }, { "label", i.DisplayName ?? i.Name } }).ToList() },
+                        { "selected", e.SelectedItemName ?? "" } };
+                    if (String.IsNullOrEmpty(state.GetControlValue(c.Name)) && !String.IsNullOrEmpty(e.SelectedItemName))
+                        state.SetValue(c.Name, e.SelectedItemName);
+                }
+                catch (Exception ex) { Log("listbox " + c.Name + ": " + Inner(ex).Message); }
+            }
             return new Dictionary<String, Object> {
-                { "values", state.Values }, { "displayName", state.DisplayName ?? "" },
+                { "lists", lists }, { "values", state.Values }, { "displayName", state.DisplayName ?? "" },
                 { "enabled", state.Enabled } };
         }
 
