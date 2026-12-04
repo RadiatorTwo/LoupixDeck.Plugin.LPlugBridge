@@ -79,6 +79,7 @@ public sealed partial class LPlugBridgePlugin : LoupixPlugin
             // Hosts before SDK 1.36 build the menu only when it opens.
         }
 
+        RefreshRequirements();
         QueueButtonRefresh();
     }
 

@@ -42,6 +42,7 @@ public sealed class PluginSession : IAsyncDisposable
     private volatile PluginStatusInfo? _status;
     private volatile IReadOnlyDictionary<string, IReadOnlyList<Choice>> _profileItems =
         new Dictionary<string, IReadOnlyList<Choice>>();
+    private volatile IReadOnlyList<PreferenceInfo> _preferences = [];
 
     public PluginSession(PackageInfo package, string directory, HostLayout host, ProcessTracker tracker,
         IPluginLogger logger, Func<IPluginInput?> input)
@@ -56,6 +57,9 @@ public sealed class PluginSession : IAsyncDisposable
 
     public PackageInfo Package { get; }
 
+    /// <summary>The file that starts the plugin: its DLL, or its Node entry script.</summary>
+    public string EntryFile => Path.Combine(_directory, Package.Entry.Replace('/', Path.DirectorySeparatorChar));
+
     public SessionState State { get; private set; } = SessionState.Stopped;
 
     /// <summary>Why the session failed, or empty.</summary>
@@ -65,6 +69,9 @@ public sealed class PluginSession : IAsyncDisposable
 
     /// <summary>The values each profile action offers (for example the cities of a weather plugin), by action name.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<Choice>> ProfileItems => _profileItems;
+
+    /// <summary>The plugin's preferences (accounts), as last read.</summary>
+    public IReadOnlyList<PreferenceInfo> Preferences => _preferences;
 
     /// <summary>The plugin's own report about itself, or null when it never sent one.</summary>
     public PluginStatusInfo? Status => _status;
@@ -188,8 +195,7 @@ public sealed class PluginSession : IAsyncDisposable
     /// <summary>One life of the plugin process. Returns why it ended.</summary>
     private async Task<string> RunOnceAsync()
     {
-        string entryFile = Path.Combine(_directory, Package.Entry.Replace('/', Path.DirectorySeparatorChar));
-        LaunchCommand? command = _host.Decide(Package.Runtime, entryFile);
+        LaunchCommand? command = _host.Decide(Package.Runtime, EntryFile);
         if (command == null)
         {
             string missing = Package.Runtime == PackageRuntime.NodeJs ? "Node.js is not installed" : "no plugin host is available";
@@ -238,6 +244,7 @@ public sealed class PluginSession : IAsyncDisposable
                 link.EventReceived += (name, parameters) => OnEvent(link, name, parameters);
                 _link = link;
                 await LoadActionsAsync(link);
+                await LoadPreferencesAsync(link);
                 SetState(SessionState.Running, "");
 
                 await Task.WhenAny(closed.Task, waitForExit, Task.Delay(Timeout.Infinite, _stopping.Token));
@@ -343,6 +350,19 @@ public sealed class PluginSession : IAsyncDisposable
         }
     }
 
+    private async Task LoadPreferencesAsync(PluginLink link)
+    {
+        try
+        {
+            _preferences = await link.GetPreferencesAsync();
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException
+                                       or System.Net.WebSockets.WebSocketException)
+        {
+            _preferences = [];
+        }
+    }
+
     private void Fetch(string actionName)
     {
         PluginLink? link = _link;
@@ -427,7 +447,11 @@ public sealed class PluginSession : IAsyncDisposable
                 Changed?.Invoke(this);
                 break;
             case "PreferencesChanged":
-                Changed?.Invoke(this);
+                _ = Task.Run(async () =>
+                {
+                    await LoadPreferencesAsync(link);
+                    Changed?.Invoke(this);
+                });
                 break;
             case "FolderChanged":
             case "FolderClose":
