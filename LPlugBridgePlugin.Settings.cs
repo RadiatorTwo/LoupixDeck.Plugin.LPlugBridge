@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using LoupixDeck.Plugin.LPlugBridge.Hosting;
 using LoupixDeck.Plugin.LPlugBridge.Packages;
 using LoupixDeck.Plugin.LPlugBridge.Protocol;
@@ -7,49 +8,105 @@ using LoupixDeck.PluginSdk;
 namespace LoupixDeck.Plugin.LPlugBridge;
 
 /// <summary>
-/// The settings page: a path to install a <c>.lplug4</c> from, one section per installed
-/// Loupedeck plugin with its state, and buttons to install, restart, remove, and log in to the
-/// accounts a plugin asks for. The host rebuilds the page after every button, so it always
-/// shows the current state.
+/// The settings page: one card per installed Loupedeck plugin with its state and its buttons
+/// (restart, remove, log in to the accounts it asks for), and a button at the top that installs
+/// a <c>.lplug4</c> picked in a file dialog. The page is rebuilt after every button and whenever
+/// a plugin's state changes, so it always shows the current state. A host before SDK 1.39 has
+/// no file dialog and no cards; there the page keeps its older form: a path field for the file
+/// and all buttons in one list.
 /// </summary>
 public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequirements
 {
     private const string PackagePathKey = "PackagePath";
 
+    /// <summary>
+    /// Whether the host knows file-picking buttons and buttons in cards (SDK 1.39). The bridge
+    /// does not ship the SDK, so <see cref="SdkInfo.Version"/> at run time is the host's.
+    /// </summary>
+    internal static bool HostHasFilePicker(Version hostSdk) => hostSdk >= new Version(1, 39);
+
+    private static bool ModernHost => HostHasFilePicker(SdkInfo.Version);
+
+    /// <summary>The marker of a plugin's card.</summary>
+    internal static PluginSettingStatus StatusOf(SessionState state, PluginStatusInfo? status) => state switch
+    {
+        SessionState.Failed => PluginSettingStatus.Error,
+        SessionState.Starting => PluginSettingStatus.Warning,
+        SessionState.Running when status != null && status.Status.Length > 0 &&
+                                  !status.Status.Equals("Normal", StringComparison.OrdinalIgnoreCase) => PluginSettingStatus.Warning,
+        SessionState.Running => PluginSettingStatus.Ok,
+        _ => PluginSettingStatus.None,
+    };
+
+    private static string SectionOf(string packageName) => "Package." + packageName;
+
+    // Members added in SDK 1.39 are only touched in the NoInlining methods below, and those run
+    // only on a 1.39 host: a host before 1.39 lacks them, and the runtime throws
+    // MissingMethodException as soon as it compiles a method that refers to one.
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private PluginSettingDescriptor CardHeading(PluginSession session) => new()
+    {
+        Key = SectionOf(session.Package.Name),
+        Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
+        Kind = PluginSettingKind.Heading,
+        Description = Describe(session),
+        Status = StatusOf(session.State, session.Status),
+    };
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private PluginSettingAction InstallFromFileAction() => new()
+    {
+        Label = "Install .lplug4…",
+        Invoke = InstallAsync,
+        PickFile = new PluginFilePick
+        {
+            Title = "Install a Loupedeck plugin",
+            FilterName = "Loupedeck plugin",
+            Extensions = ["lplug4"],
+        },
+        InvokeWithFile = InstallFromAsync,
+    };
+
     public IReadOnlyList<PluginSettingDescriptor> SettingsSchema
     {
         get
         {
-            List<PluginSettingDescriptor> schema =
-            [
-                new()
-                {
-                    Key = "InstallHeading",
-                    Label = "Install a Loupedeck plugin",
-                    Kind = PluginSettingKind.Heading,
-                    Description = "Plugins for the Loupedeck software come as .lplug4 files.",
-                },
-                new()
-                {
-                    Key = PackagePathKey,
-                    Label = ".lplug4 file",
-                    Description = "Full path of the file, then press \"Install\".",
-                },
-            ];
+            List<PluginSettingDescriptor> schema = ModernHost
+                ? []
+                :
+                [
+                    new()
+                    {
+                        Key = "InstallHeading",
+                        Label = "Install a Loupedeck plugin",
+                        Kind = PluginSettingKind.Heading,
+                        Description = "Plugins for the Loupedeck software come as .lplug4 files.",
+                    },
+                    new()
+                    {
+                        Key = PackagePathKey,
+                        Label = ".lplug4 file",
+                        Description = "Full path of the file, then press \"Install\".",
+                    },
+                ];
 
             BridgeService? bridge = _bridge;
             if (bridge == null)
                 return schema;
 
+            bool modern = ModernHost;
             foreach (PluginSession session in bridge.Sessions)
             {
-                schema.Add(new PluginSettingDescriptor
-                {
-                    Key = "Package." + session.Package.Name,
-                    Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
-                    Kind = PluginSettingKind.Heading,
-                    Description = Describe(session),
-                });
+                schema.Add(modern
+                    ? CardHeading(session)
+                    : new PluginSettingDescriptor
+                    {
+                        Key = SectionOf(session.Package.Name),
+                        Label = $"{session.Package.DisplayName} {session.Package.Version}".TrimEnd(),
+                        Kind = PluginSettingKind.Heading,
+                        Description = Describe(session),
+                    });
             }
 
             return schema;
@@ -60,10 +117,24 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
     {
         get
         {
-            List<PluginSettingAction> actions = [new() { Label = Tr("Install"), Invoke = InstallAsync }];
+            bool modern = ModernHost;
+            List<PluginSettingAction> actions =
+            [
+                modern
+                    ? InstallFromFileAction()
+                    : new PluginSettingAction { Label = Tr("Install"), Invoke = InstallAsync },
+            ];
             BridgeService? bridge = _bridge;
             if (bridge == null)
                 return actions;
+
+            if (modern)
+            {
+                foreach (PluginSession session in bridge.Sessions)
+                    actions.AddRange(CardActions(session));
+
+                return actions;
+            }
 
             foreach (PluginSession session in bridge.Sessions)
             {
@@ -85,6 +156,35 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
 
             return actions;
         }
+    }
+
+    /// <summary>
+    /// The buttons in a plugin's card. The card names the plugin, so the labels do not. An
+    /// iterator: its body (with the 1.39 members) is compiled only when a 1.39 host enumerates it.
+    /// </summary>
+    private IEnumerable<PluginSettingAction> CardActions(PluginSession session)
+    {
+        string name = session.Package.Name;
+        string section = SectionOf(name);
+        foreach (PreferenceInfo account in session.Preferences.Where(p => p.Kind.Contains("account", StringComparison.OrdinalIgnoreCase)))
+        {
+            bool loggedIn = account.IsLoggedIn;
+            yield return new PluginSettingAction
+            {
+                Label = Format(loggedIn ? "Log out of {0}" : "Log in to {0}", account.DisplayName),
+                Invoke = () => AccountAsync(name, account.Name, loggedIn ? "logout" : "login"),
+                Section = section,
+            };
+        }
+
+        yield return new PluginSettingAction { Label = "Restart", Invoke = () => RestartAsync(name), Section = section };
+        yield return new PluginSettingAction
+        {
+            Label = "Remove",
+            Invoke = () => RemoveAsync(name),
+            Section = section,
+            Confirm = Format("Remove {0} and its settings?", session.Package.DisplayName),
+        };
     }
 
     public void OnSettingsSaved()
@@ -156,21 +256,38 @@ public sealed partial class LPlugBridgePlugin : IPluginSettingsPage, IPluginRequ
         return state;
     }
 
+    /// <summary>Installs the file named in the path field (hosts without a file dialog).</summary>
     private async Task<string> InstallAsync()
     {
-        BridgeService? bridge = _bridge;
         string path = (_host?.Settings.Get<string>(PackagePathKey) ?? "").Trim().Trim('"');
-        if (bridge == null || path.Length == 0)
+        if (_bridge == null || path.Length == 0)
             return Tr("Enter the path of a .lplug4 file first.");
+
+        (bool ok, string message) = await InstallCoreAsync(path);
+        if (ok)
+        {
+            _host?.Settings.Remove(PackagePathKey);
+            _host?.Settings.Save();
+        }
+
+        return message;
+    }
+
+    /// <summary>Installs the file the user picked in the file dialog.</summary>
+    private async Task<string> InstallFromAsync(string path) => (await InstallCoreAsync(path)).Message;
+
+    private async Task<(bool Ok, string Message)> InstallCoreAsync(string path)
+    {
+        BridgeService? bridge = _bridge;
+        if (bridge == null)
+            return (false, "");
 
         InstallResult result = await bridge.InstallAsync(path);
         if (!result.Ok)
-            return Format("Not installed: {0}", result.Error);
+            return (false, Format("Not installed: {0}", result.Error));
 
-        _host?.Settings.Remove(PackagePathKey);
-        _host?.Settings.Save();
         RefreshRequirements();
-        return Format("Installed {0}.", result.Name);
+        return (true, Format("Installed {0}.", result.Name));
     }
 
     private async Task<string> RestartAsync(string name)

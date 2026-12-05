@@ -13,7 +13,8 @@ The settings page lists each installed Loupedeck plugin with its state. From the
 restart or remove it, and log in to an account the plugin needs.
 
 Supported features: press actions, dial actions with reset, live button text and images, folders,
-and account logins. Keyboard shortcuts, text and scrolling that a plugin sends go through
+and account logins. An action the plugin draws no image for shows the icon its package ships
+(`actionicons`, `actionsymbols`) above its text; SVG icons need LoupixDeck with SDK 1.39. Keyboard shortcuts, text and scrolling that a plugin sends go through
 LoupixDeck's own input (SDK 1.39).
 
 ## What runs where
@@ -59,9 +60,7 @@ A Release build puts the hosts into `host/` of the output:
 
 Pass `-p:BundleHost=false` to leave the hosts out.
 
-Building needs the LoupixDeck Plugin SDK 1.39. Until 1.39 is published on nuget.org, build the
-SDK next to this repository (`../LoupixDeck.PluginSdk`); `nuget.config` points to its `nupkg/`
-folder.
+Building needs the LoupixDeck Plugin SDK 1.39, which is restored from nuget.org.
 
 ## Try it locally
 

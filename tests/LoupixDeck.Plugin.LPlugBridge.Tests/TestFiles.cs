@@ -55,7 +55,7 @@ internal static class TestFiles
 
     /// <summary>
     /// Packs the sample Loupedeck plugin (tests/SamplePlugin) into a .lplug4 the way the Loupedeck
-    /// tools lay one out: metadata/ and the binaries under bin/.
+    /// tools lay one out: metadata/, the action icons under actionicons/ and the binaries under bin/.
     /// </summary>
     /// <param name="framework">The .NET Framework 4.8 build instead of the .NET 10 one.</param>
     public static string SamplePackage(string root, bool framework = false)
@@ -71,6 +71,8 @@ internal static class TestFiles
         archive.CreateEntryFromFile(Path.Combine(project, "package", "metadata", "LoupedeckPackage.yaml"),
             "metadata/LoupedeckPackage.yaml");
         archive.CreateEntryFromFile(dll, "bin/SamplePlugin.dll");
+        foreach (string icon in Directory.EnumerateFiles(Path.Combine(project, "package", "actionicons")))
+            archive.CreateEntryFromFile(icon, "actionicons/" + Path.GetFileName(icon));
         return package;
     }
 

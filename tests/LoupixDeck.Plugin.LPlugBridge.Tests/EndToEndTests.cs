@@ -48,6 +48,10 @@ public class EndToEndTests
         byte[] png = session.GetImage(Greet)!;
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], png[..4]);
 
+        // The package's own icon for an action the plugin draws no image for.
+        Assert.Contains("<svg", System.Text.Encoding.UTF8.GetString(session.GetPackageIcon(Shortcut)!));
+        Assert.Null(session.GetPackageIcon(Greet));
+
         Assert.Null(await session.ExecuteAsync(Greet));
         await Until(() => session.GetText(Greet) == "Greet 1", logger.Dump);
 

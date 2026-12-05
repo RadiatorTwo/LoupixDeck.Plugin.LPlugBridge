@@ -74,16 +74,33 @@ public sealed partial class LPlugBridgePlugin : LoupixPlugin
     {
         try
         {
-            _host?.RequestMenuRefresh();
+            RequestMenuRefresh();
         }
         catch (MissingMethodException)
         {
             // Hosts before SDK 1.36 build the menu only when it opens.
         }
 
+        try
+        {
+            RequestSettingsRefresh();
+        }
+        catch (MissingMethodException)
+        {
+            // Hosts before SDK 1.39 rebuild the settings page only after a button.
+        }
+
         RefreshRequirements();
         QueueButtonRefresh();
     }
+
+    // Separate, not inlined: a host without the member throws MissingMethodException when the
+    // method that calls it is compiled, so the call must not sit in the method with the catch.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void RequestMenuRefresh() => _host?.RequestMenuRefresh();
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void RequestSettingsRefresh() => _host?.RequestSettingsRefresh();
 
     private void OnActionChanged(string plugin, string action)
     {
