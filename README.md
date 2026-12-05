@@ -6,11 +6,12 @@ and macOS. Their actions show up in the LoupixDeck command menu like any other c
 ## Use
 
 1. Install LPlugBridge from the LoupixDeck Plugin Store.
-2. Open its settings page, enter the full path of a `.lplug4` file, and press **Install**.
+2. Open its settings page, press **Install**, and choose a `.lplug4` file.
 3. Pick the plugin's actions from the command menu, under the plugin's name.
 
-The settings page lists each installed Loupedeck plugin with its state. From there you can
-restart or remove it, and log in to an account the plugin needs.
+The settings page shows each installed Loupedeck plugin in its own card, with its state. From there
+you can restart or remove it, and log in to an account the plugin needs. LoupixDeck before SDK 1.39
+shows a path field instead of the file dialog, and all buttons in one card.
 
 Supported features: press actions, dial actions with reset, live button text and images, folders,
 and account logins. An action the plugin draws no image for shows the icon its package ships
