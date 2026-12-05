@@ -3,6 +3,11 @@
 Runs plugins made for the Loupedeck software (`.lplug4` files) on LoupixDeck, on Windows, Linux
 and macOS. Their actions show up in the LoupixDeck command menu like any other command.
 
+> [!WARNING]
+> **Highly experimental.** LPlugBridge runs third-party Loupedeck plugins in a compatibility layer.
+> Many plugins will not work, or will only work in part. Expect crashes, missing features and
+> changes between releases. Do not rely on it for anything important.
+
 ## Use
 
 1. Install LPlugBridge from the LoupixDeck Plugin Store.
