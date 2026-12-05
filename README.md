@@ -60,9 +60,7 @@ A Release build puts the hosts into `host/` of the output:
 
 Pass `-p:BundleHost=false` to leave the hosts out.
 
-Building needs the LoupixDeck Plugin SDK 1.39. Until 1.39 is published on nuget.org, build the
-SDK next to this repository (`../LoupixDeck.PluginSdk`); `nuget.config` points to its `nupkg/`
-folder.
+Building needs the LoupixDeck Plugin SDK 1.39, which is restored from nuget.org.
 
 ## Try it locally
 
