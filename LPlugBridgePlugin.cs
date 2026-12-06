@@ -22,7 +22,7 @@ public sealed partial class LPlugBridgePlugin : LoupixPlugin
     {
         Id = "lplugbridge",
         Name = "LPlugBridge",
-        Version = new Version(1, 0, 0),
+        Version = new Version(1, 0, 1),
         SdkVersion = SdkInfo.Version,
         Author = "RadiatorTwo",
         Description = "Runs plugins made for the Loupedeck software (.lplug4) on LoupixDeck."

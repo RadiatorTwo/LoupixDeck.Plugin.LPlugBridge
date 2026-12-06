@@ -1,7 +1,7 @@
 {
   "id": "lplugbridge",
   "name": "LPlugBridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "sdkVersion": "1.39",
   "entryAssembly": "LoupixDeck.Plugin.LPlugBridge.dll",
   "platform": "All",
