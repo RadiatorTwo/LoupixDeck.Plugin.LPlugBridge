@@ -392,6 +392,14 @@ public sealed class PluginSession : IAsyncDisposable
 
     private async Task LoadPreferencesAsync(PluginLink link)
     {
+        // Preferences are a request of the bridge's own .NET host. Logitech's
+        // Node.js SDK does not know it and would only log an unknown request.
+        if (Package.Runtime == PackageRuntime.NodeJs)
+        {
+            _preferences = [];
+            return;
+        }
+
         try
         {
             _preferences = await link.GetPreferencesAsync();

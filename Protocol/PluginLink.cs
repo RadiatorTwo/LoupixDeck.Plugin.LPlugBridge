@@ -138,7 +138,18 @@ public sealed class PluginLink : IAsyncDisposable
     public async Task<IReadOnlyList<PreferenceInfo>> GetPreferencesAsync()
     {
         List<PreferenceInfo> preferences = [];
-        if (await RequestAsync("GetPreferences", Named()) is not JsonArray list)
+        JsonNode? data;
+        try
+        {
+            data = await RequestAsync("GetPreferences", Named());
+        }
+        catch (PluginException)
+        {
+            // A plugin that does not answer the request simply has no preferences.
+            return preferences;
+        }
+
+        if (data is not JsonArray list)
             return preferences;
 
         foreach (JsonObject item in list.OfType<JsonObject>())

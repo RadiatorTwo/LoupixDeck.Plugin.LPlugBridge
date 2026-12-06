@@ -52,6 +52,34 @@ public class ProtocolTests
         Assert.True(reply!["failed"]!.GetValue<bool>());
     }
 
+    [Fact]
+    public async Task APluginThatRefusesPreferencesHasNone()
+    {
+        using SessionListener listener = SessionListener.Start();
+        using ClientWebSocket client = new();
+        Task connected = client.ConnectAsync(new Uri(listener.Url), CancellationToken.None);
+        WebSocket socket = await listener.AcceptAsync(Timeout, CancellationToken.None);
+        await connected;
+
+        await SendAsync(client, Hello("secret", "Demo"));
+        await using PluginLink link = await PluginLink.AcceptAsync(socket, "secret", "Demo", Timeout, CancellationToken.None);
+        await ReadAsync(client);
+
+        Task<IReadOnlyList<PreferenceInfo>> preferences = link.GetPreferencesAsync();
+        JsonObject request = (await ReadAsync(client))!;
+        Assert.Equal("GetPreferences", request["name"]!.GetValue<string>());
+        await SendAsync(client, new JsonObject
+        {
+            ["id"] = request["id"]!.DeepClone(),
+            ["name"] = "GetPreferences",
+            ["messageType"] = "Response",
+            ["failed"] = true,
+            ["errorMessage"] = "unknown request GetPreferences",
+        });
+
+        Assert.Empty(await preferences.WaitAsync(Timeout));
+    }
+
     private static JsonObject Hello(string token, string plugin) => new()
     {
         ["id"] = 1,
